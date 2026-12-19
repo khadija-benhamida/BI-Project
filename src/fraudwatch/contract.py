@@ -86,7 +86,7 @@ def to_markdown() -> str:
     esc = lambda s: s.replace("|", "\\|")  # noqa: E731
     n = c["role"].value_counts()
     out = ["# Data dictionary — delivery file `fact_delivery.csv` (brief 5.5)", "",
-           "> Generated from `config/delivery_contract.csv` by `tools/build_sample_delivery.py`. Do not edit by hand: change the contract.", "",
+           "> Generated from `config/delivery_contract.csv` by `src/08_delivery_file.py`. Do not edit by hand: change the contract.", "",
            f"**Grain:** one row = one card authorisation attempt (`transaction_id`). **{len(c)} columns:** {n['identifier']} identifiers, "
            f"{n['dimension']} dimensions, {n['measure']} measures.", "",
            "**File format:** UTF-8, comma separator, decimal point, dates `YYYY-MM-DD`, date-times `YYYY-MM-DDTHH:MM:SS` (Paris time), one header line.", "",

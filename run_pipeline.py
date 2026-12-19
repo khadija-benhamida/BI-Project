@@ -15,8 +15,13 @@ STEPS = [
     (0, "src/00_fetch_reference.py", "download + parse open reference data (holidays, communes, INSEE, MCC)"),
     (1, "src/01_generate_raw.py", "generate the synthetic raw files (seeded, read-only, SHA-256)"),
     (2, "src/02_profile_raw.py", "measure the defects before cleaning, with automatic checks OK / FAIL"),
-    # TODO: 03_clean.py, 04_conform.py, 05_quarantine.py, 06_join_labels.py, 07_build_star.py (DuckDB),
-    #       08_delivery_file.py, 09_reconcile.py (shared rules: src/fraudwatch/prep.py and contract.py)
+    (3, "src/03_clean.py", "read dates and amounts, correct signs, number the duplicates"),
+    (4, "src/04_conform.py", "one spelling per channel and country, repair the missing countries"),
+    (5, "src/05_quarantine.py", "take out the unusable rows with a reason, reconcile rows and euros"),
+    (6, "src/06_join_labels.py", "link the frauds and the alerts, replace customers and cards by codes"),
+    (7, "src/07_build_star.py", "star schema in DuckDB: one fact table, nine dimensions"),
+    (8, "src/08_delivery_file.py", "delivery file for Tableau, sample, control totals"),
+    # TODO: 09_reconcile.py (final reconciliation document)
 ]
 
 

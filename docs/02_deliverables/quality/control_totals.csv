@@ -1,0 +1,13 @@
+total,unit,value
+Rows,rows,2445826.0000
+Amount,EUR,105160176.3200
+Paid amount,EUR,104779521.4900
+Frauds,rows,1078.0000
+Fraud attempted,EUR,82091.4900
+Alerts,rows,36471.0000
+K1 Fraud rate,bps,5.6815
+K2 Detection rate,%,60.7034
+K3 Useless alerts,%,98.4755
+K4 Net fraud loss,EUR,59530.4200
+K5 Customer friction,"per 1,000",0.4577
+Prevention rate,%,27.4828

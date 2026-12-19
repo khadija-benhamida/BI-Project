@@ -5,7 +5,7 @@ Build the dashboard and the analysis on it, then replace the file: nothing else 
 
 - **Never quote a figure from the sample.** It holds all 1,078 delivered frauds but only about 2 % of the other rows (49,980 rows in total), so every rate is far too high.
 - Every column is explained in `config/delivery_contract.csv`.
-- To rebuild it: `python -W ignore tools/build_sample_delivery.py` (about 25 seconds).
+- To rebuild it: `python -W ignore src/08_delivery_file.py` (about 30 seconds, after steps 02 to 07).
 
 **In Tableau Public**
 1. Connect to the text file. In its settings choose: comma separator, quote `"`, character set UTF-8, **locale English (United States)**. With a French locale, `12.50` may be read as text.
