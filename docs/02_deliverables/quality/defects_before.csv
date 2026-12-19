@@ -1,0 +1,23 @@
+file,family,defect,rows,rows_in_file,pct,amount_involved_eur,decision
+transactions_raw.csv,1 Duplicates,"same transaction_id, exact copy",14858,2470823,0.6013,1736568.6800,reject
+transactions_raw.csv,1 Duplicates,"same transaction_id, other columns differ (time shifted by less than 60 s, or other format)",4751,2470823,0.1923,597644.8600,reject
+transactions_raw.csv,2 Missing values,merchant_id empty,37064,2470823,1.5001,3751511.7900,keep and flag
+transactions_raw.csv,2 Missing values,"country empty, merchant known",17010,2470823,0.6884,1439374.1400,correct
+transactions_raw.csv,2 Missing values,"country empty, merchant unknown",275,2470823,0.0111,15341.9500,keep and flag
+transactions_raw.csv,2 Missing values,amount empty,2474,2470823,0.1001,,quarantine
+transactions_raw.csv,3 Unreadable formats,date DD/MM/YYYY HH:MM,24736,2470823,1.0011,2941293.0000,correct
+transactions_raw.csv,3 Unreadable formats,date MM-DD-YY HH:MM:SS,24595,2470823,0.9954,1800292.5700,correct
+transactions_raw.csv,3 Unreadable formats,date in UTC (Z) instead of Paris time,24776,2470823,1.0027,3030929.8400,correct
+transactions_raw.csv,3 Unreadable formats,amount in French notation,49417,2470823,2.0000,2148094.9500,correct
+transactions_raw.csv,4 Out of range,negative amount on a purchase,1982,2470823,0.0802,75475.8900,correct
+transactions_raw.csv,4 Out of range,"amount above 50,000 EUR",990,2470823,0.0401,147461130.0000,quarantine
+transactions_raw.csv,4 Out of range,date that does not exist,994,2470823,0.0402,40088.2200,quarantine
+transactions_raw.csv,4 Out of range,date after the extraction date,986,2470823,0.0399,153294.3100,quarantine
+transactions_raw.csv,5 Spelling variants,channel written differently,70163,2470823,2.8397,6867517.4500,correct
+transactions_raw.csv,5 Spelling variants,country written differently,67252,2470823,2.7218,7520315.3600,correct
+customers_raw.csv,1 Duplicates,same person created twice (same NIR and birth date),18,6018,0.2991,,reject
+fraud_confirmations.csv,1 Duplicates,dispute line entered twice,5,1087,0.4600,,reject
+customers_raw.csv,2 Missing values,postcode empty,30,6018,0.4985,,keep and flag
+merchants_raw.csv,2 Missing values,mcc empty,51,5058,1.0083,,keep and flag
+customers_raw.csv,4 Out of range,impossible birth date,6,6018,0.0997,,keep and flag
+merchants_raw.csv,5 Spelling variants,"merchant name: case, extra spaces or SAS suffix",303,5058,5.9905,,correct

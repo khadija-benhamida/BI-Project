@@ -1,0 +1,29 @@
+country_code,country_name,zone
+FR,France,domestic
+ES,Spain,eea
+BE,Belgium,eea
+IT,Italy,eea
+PT,Portugal,eea
+DE,Germany,eea
+NL,Netherlands,eea
+GR,Greece,eea
+HR,Croatia,eea
+AT,Austria,eea
+IE,Ireland,eea
+LU,Luxembourg,eea
+PL,Poland,eea
+SE,Sweden,eea
+GB,United Kingdom,international
+CH,Switzerland,international
+MA,Morocco,international
+US,United States,international
+TN,Tunisia,international
+TR,Turkey,international
+CA,Canada,international
+JP,Japan,international
+TH,Thailand,international
+AE,United Arab Emirates,international
+SN,Senegal,international
+CN,China,international
+SG,Singapore,international
+UNKNOWN,Unknown,UNKNOWN

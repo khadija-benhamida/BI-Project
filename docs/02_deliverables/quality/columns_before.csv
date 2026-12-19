@@ -1,0 +1,71 @@
+file,column,rows,missing,missing_pct,distinct,min_text,max_text
+transactions_raw.csv,transaction_id,2470823,0,0.0000,2451214,TX000000001,TX002451221
+transactions_raw.csv,card_id,2470823,0,0.0000,10159,CA0000001,CA0010333
+transactions_raw.csv,merchant_id,2470823,37064,1.5001,5058,ATM0001,M04375
+transactions_raw.csv,timestamp,2470823,0,0.0000,2382830,01-01-24 07:16:25,31/12/2025 23:31
+transactions_raw.csv,amount,2470823,2474,0.1001,72346,-0.28,99990.00
+transactions_raw.csv,currency,2470823,0,0.0000,1,EUR,EUR
+transactions_raw.csv,tx_type,2470823,0,0.0000,3,purchase,withdrawal
+transactions_raw.csv,channel,2470823,0,0.0000,19,ATM,sans_contact
+transactions_raw.csv,auth_mode,2470823,0,0.0000,6,3ds_exempt,sca_3ds
+transactions_raw.csv,country,2470823,17285,0.6996,34, FR,fr
+transactions_raw.csv,response,2470823,0,0.0000,2,approved,declined
+transactions_raw.csv,decline_reason,2470823,2459523,99.5427,3,card_opposed,technical
+transactions_raw.csv,original_transaction_id,2470823,2462909,99.6797,7829,TX000000379,TX002429909
+transactions_raw.csv,balance_before,2470823,0,0.0000,1220858,-0.00,9999.99
+customers_raw.csv,customer_id,6018,0,0.0000,6018,CU000001,CU900017
+customers_raw.csv,first_name,6018,0,0.0000,215,(hidden),(hidden)
+customers_raw.csv,last_name,6018,0,0.0000,418,(hidden),(hidden)
+customers_raw.csv,birth_date,6018,0,0.0000,5391,(hidden),(hidden)
+customers_raw.csv,sex,6018,0,0.0000,2,F,M
+customers_raw.csv,email,6018,0,0.0000,6016,(hidden),(hidden)
+customers_raw.csv,address_line,6018,0,0.0000,5918,(hidden),(hidden)
+customers_raw.csv,postcode,6018,30,0.4985,2719,01000,95870
+customers_raw.csv,commune_insee,6018,0,0.0000,3454,01004,95680
+customers_raw.csv,commune_name,6018,0,0.0000,3430,Abbeville,Œting
+customers_raw.csv,department_code,6018,0,0.0000,96,01,95
+customers_raw.csv,region_name,6018,0,0.0000,13,Auvergne-Rhône-Alpes,Île-de-France
+customers_raw.csv,iban,6018,0,0.0000,6000,(hidden),(hidden)
+customers_raw.csv,nir,6018,0,0.0000,6000,(hidden),(hidden)
+customers_raw.csv,income_band,6018,0,0.0000,10,D01,D10
+customers_raw.csv,segment,6018,0,0.0000,4,premium,young
+customers_raw.csv,customer_since,6018,0,0.0000,4555,1990-01-07,2024-11-16
+cards_raw.csv,card_id,10331,0,0.0000,10331,CA0000001,CA0010333
+cards_raw.csv,customer_id,10331,0,0.0000,6000,CU000001,CU006000
+cards_raw.csv,pan,10331,0,0.0000,10331,(hidden),(hidden)
+cards_raw.csv,card_type,10331,0,0.0000,3,credit,deferred_debit
+cards_raw.csv,contactless_enabled,10331,0,0.0000,2,False,True
+cards_raw.csv,issue_date,10331,0,0.0000,1461,2021-01-02,2026-01-04
+cards_raw.csv,expiry_date,10331,0,0.0000,61,2024-01-31,2029-01-31
+cards_raw.csv,issue_reason,10331,0,0.0000,4,initial,replacement
+cards_raw.csv,status,10331,0,0.0000,3,active,opposed
+cards_raw.csv,status_date,10331,5999,58.0680,354,2024-01-01,2026-01-10
+merchants_raw.csv,merchant_id,5058,0,0.0000,5058,ATM0001,M04375
+merchants_raw.csv,merchant_name,5058,0,0.0000,4648,  ATM Italy 616 ,épicerie masse
+merchants_raw.csv,siret,5058,1138,22.4990,3920,(hidden),(hidden)
+merchants_raw.csv,mcc,5058,51,1.0083,40,4112,8999
+merchants_raw.csv,mcc_description,5058,71,1.4037,39,"Airlines, Air Carriers ( not listed else",Travel Agencies and Tour Operations
+merchants_raw.csv,category,5058,0,0.0000,21,atm,tobacco_press
+merchants_raw.csv,osmp_sector,5058,4518,89.3238,12,food,travel_transport
+merchants_raw.csv,channel_type,5058,0,0.0000,3,atm,online
+merchants_raw.csv,country,5058,0,0.0000,26,AE,US
+merchants_raw.csv,commune_insee,5058,948,18.7426,2628,01027,95680
+merchants_raw.csv,commune_name,5058,612,12.0996,2685,Abbaretz,Île-de-Bréhat
+merchants_raw.csv,department_code,5058,948,18.7426,96,01,95
+merchants_raw.csv,lat,5058,948,18.7426,4002,41.44166,51.02739
+merchants_raw.csv,lon,5058,948,18.7426,4013,-0.013,9.5121
+merchants_raw.csv,is_online,5058,0,0.0000,2,False,True
+fraud_confirmations.csv,dispute_id,1087,0,0.0000,447,DP00001,DP00449
+fraud_confirmations.csv,transaction_id,1087,0,0.0000,1082,TX000001110,TX002448340
+fraud_confirmations.csv,report_date,1087,0,0.0000,341,2024-01-01,2026-01-10
+fraud_confirmations.csv,fraud_type,1087,0,0.0000,4,counterfeit,number_misappropriation
+fraud_confirmations.csv,source,1087,0,0.0000,2,bank_detection,customer_claim
+fraud_confirmations.csv,amount_claimed,1087,0,0.0000,824,0.0,99.91
+fraud_confirmations.csv,refund_date,1087,224,20.6072,281,2024-01-02,2026-01-05
+alerts_raw.json,alert_id,36577,0,0.0000,36577,AL0000001,AL0036577
+alerts_raw.json,transaction_id,36577,0,0.0000,36577,TX000000003,TX002451178
+alerts_raw.json,created_at,36577,0,0.0000,36568,2024-01-01 00:10:06,2025-12-31 23:17:45
+alerts_raw.json,score,36577,0,0.0000,4633,0.5,0.9992
+alerts_raw.json,action,36577,0,0.0000,2,real_time_block,review
+alerts_raw.json,rules,36577,0,0.0000,195,"[{'rule_id': R01_AMOUNT_VS_HABIT, 'label","[{'rule_id': R12_MOTO, 'label': 'Mail/te"
+alerts_raw.json,analysis,36577,0,0.0000,36568,"{'team': FRAUD_OPS_DAY, 'decision': conf","{'team': FRAUD_OPS_NIGHT, 'decision': fa"
