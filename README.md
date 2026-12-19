@@ -4,7 +4,7 @@ M2 CSDS final project, Business Intelligence + Visual Analytics.
 
 **Decision question:** each week, which channel × online sector × zone segments should go under reinforced authentication, to reduce net fraud loss without refusing more legitimate payments?
 
-The bank and its data are **synthetic**: our own generator, calibrated on published statistics. No real person, card or company data is used. See [the data origin statement](docs/02_deliverables/08_data_origin_statement.md).
+The bank and its data are **synthetic**: our own generator, calibrated on published statistics. No real person, card or company data is used.
 
 ## Run the project (Windows, PowerShell)
 
@@ -25,7 +25,7 @@ To start without waiting, use the sample in `data/sample/`.
 | `config/` | mapping tables and delivery file contract |
 | `data/` | reference data and sample (the raw data is generated, not stored here) |
 | `sql/`, `notebooks/`, `dashboard/` | SQL analysis, exploration, Tableau (to build) |
-| `docs/02_deliverables/` | architecture, model, quality, KPIs, governance, data dictionary |
+| `docs/02_deliverables/quality/` | defects and quality indicators measured before cleaning |
 | `tests/`, `tools/` | tests and the script that builds the sample |
 
 ## Raw data

@@ -4,7 +4,7 @@
 Build the dashboard and the analysis on it, then replace the file: nothing else should change.
 
 - **Never quote a figure from the sample.** It holds all 1,078 delivered frauds but only about 2 % of the other rows (49,980 rows in total), so every rate is far too high.
-- Every column is explained in `docs/02_deliverables/data_dictionary_delivery.md`.
+- Every column is explained in `config/delivery_contract.csv`.
 - To rebuild it: `python -W ignore tools/build_sample_delivery.py` (about 25 seconds).
 
 **In Tableau Public**

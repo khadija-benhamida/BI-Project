@@ -196,7 +196,7 @@ def main() -> int:
     for r in indicators.itertuples():
         log.info("%-12s | %-48s | %6.2f %%", r.indicator, r.measure, r.before_pct)
     ok = run_checks(con, defects, log)
-    if ok:
+    if ok and DOC.exists():          # document 03 is kept outside the repository
         write_document(defects, indicators)
     log.info("result: %s", "OK" if ok else "FAIL")
     return 0 if ok else 1
