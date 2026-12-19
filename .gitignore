@@ -1,0 +1,32 @@
+# ---- generated data: regenerable from the seed, too big for Git, and the answer key must stay private
+data/raw/
+data/staging/
+data/rejects/
+data/quarantine/
+data/delivery/
+data/_generator/
+data/reference/downloads/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# ---- environment and secrets (the pseudonymisation key must NEVER be committed)
+.venv/
+venv/
+.env
+*.key
+secrets/
+
+# ---- tools
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+logs/*.log
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+
+# ---- Tableau: keep the packaged workbook (.twbx) out if it embeds data; keep .twb (no data)
+dashboard/tableau/*.hyper
