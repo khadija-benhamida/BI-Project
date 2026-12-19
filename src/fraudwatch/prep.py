@@ -5,7 +5,7 @@ Rules and decisions: docs/02_deliverables/03_quality_and_preparation.md.
 """
 import duckdb
 
-from .paths import RAW, ROOT
+from .paths import RAW, ROOT, STAGING
 
 CONFIG = ROOT / "config"
 PERIOD_START, PERIOD_END = "2024-01-01", "2025-12-31"   # period covered by the export
@@ -46,7 +46,27 @@ CREATE OR REPLACE MACRO parse_amount(s) AS CASE amount_format(s)
 -- canonical form of a merchant name, used to detect writing variants
 CREATE OR REPLACE MACRO clean_name(s) AS
     regexp_replace(regexp_replace(trim(s), '\s+', ' ', 'g'), ' SAS$', '');
+
+-- name shown to the reader: a name written all in capitals or all in lower case gets normal capitals
+CREATE OR REPLACE MACRO display_name(s) AS regexp_replace(
+    CASE WHEN clean_name(s) = upper(clean_name(s)) OR clean_name(s) = lower(clean_name(s))
+         THEN array_to_string(list_transform(string_split(lower(clean_name(s)), ' '), lambda w: upper(w[1]) || w[2:]), ' ')
+         ELSE clean_name(s) END, '^Dab ', 'DAB ');
 """
+
+# every reason to exclude a transaction, in order of priority (document 03)
+EXCLUSIONS = [
+    ("rejected: duplicate", "copy_no > 1"),
+    ("quarantine: amount missing", "amt_fmt = 'missing'"),
+    ("quarantine: amount not plausible", f"abs(amt) > {MAX_AMOUNT_EUR}"),
+    ("quarantine: date does not exist", "ts IS NULL"),
+    ("quarantine: date after extraction", f"CAST(ts AS DATE) > DATE '{EXTRACTION_DATE}'"),
+]
+# fate of each raw row: the first matching reason wins
+FATE = "CASE " + " ".join(f"WHEN {cond} THEN '{reason}'" for reason, cond in EXCLUSIONS) + " ELSE 'delivered' END"
+SIGN_FIX = "coalesce(tx_type = 'purchase' AND amt < 0, false)"                  # a purchase is never negative
+VALID_BIRTH_DATE = (f"CASE WHEN try_cast(birth_date AS DATE) BETWEEN DATE '{MIN_BIRTH_DATE}' AND DATE '{EXTRACTION_DATE}' "
+                    f"- INTERVAL {ADULT_AGE} YEAR THEN CAST(birth_date AS DATE) END")
 
 
 def connect() -> duckdb.DuckDBPyConnection:
@@ -84,3 +104,25 @@ def typed_transactions(con: duckdb.DuckDBPyConnection) -> None:
 
 def scalar(con, sql: str):
     return con.execute(sql).fetchone()[0]
+
+
+def read_staging(con, table: str, name: str) -> None:
+    """Open a staging file written by an earlier step."""
+    path = STAGING / f"{name}.parquet"
+    if not path.exists():
+        raise SystemExit(f"{path.name} is missing: run the earlier steps first (python -W ignore run_pipeline.py --from 1)")
+    con.execute(f"CREATE OR REPLACE VIEW {table} AS SELECT * FROM read_parquet('{path.as_posix()}')")
+
+
+def write_staging(con, relation: str, name: str) -> None:
+    STAGING.mkdir(parents=True, exist_ok=True)
+    con.execute(f"COPY ({relation}) TO '{(STAGING / f'{name}.parquet').as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+
+
+def report(checks: list[tuple[str, bool]], log) -> int:
+    """Print every control as OK or FAIL. Exit code: 0 when all are OK, 1 otherwise (the pipeline then stops)."""
+    for label, ok in checks:
+        (log.info if ok else log.error)("CHECK %-4s | %s", "OK" if ok else "FAIL", label)
+    ok = all(ok for _, ok in checks)
+    log.info("result: %s", "OK" if ok else "FAIL")
+    return 0 if ok else 1

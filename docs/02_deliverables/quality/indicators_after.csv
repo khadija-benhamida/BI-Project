@@ -1,0 +1,10 @@
+indicator,measure,rows_ok,rows_total,after_pct
+Completeness,merchant_id filled,2409147,2445826,98.5003
+Completeness,country filled,2445555,2445826,99.9889
+Completeness,amount filled,2445826,2445826,100.0000
+Uniqueness,rows with a first-seen transaction_id,2445826,2445826,100.0000
+Validity,"date readable, real and inside the period",2445826,2445826,100.0000
+Validity,"amount readable, plausible, right sign",2445826,2445826,100.0000
+Consistency,channel in the reference list,2445826,2445826,100.0000
+Consistency,country in the reference list (filled rows),2445555,2445555,100.0000
+Overall,rows without any defect,2409147,2445826,98.5003

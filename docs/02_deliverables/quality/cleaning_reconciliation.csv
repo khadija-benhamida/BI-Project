@@ -1,0 +1,10 @@
+line,rows,amount_eur
+read in the raw file,2470823,253392111.16
+correction: negative purchases made positive,0,149214.94
+rejected: duplicate,-19609,-2323775.06
+quarantine: amount missing,-2451,0.00
+quarantine: amount not plausible,-980,-145977060.00
+quarantine: date after extraction,-977,-40762.63
+quarantine: date does not exist,-980,-39552.09
+clean file,2445826,105160176.32
+gap,0,0.00

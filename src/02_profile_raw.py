@@ -9,22 +9,20 @@ Writes  docs/02_deliverables/quality/defects_before.csv      one line per defect
 
     python -W ignore src/02_profile_raw.py
 """
-import re
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fraudwatch import prep  # noqa: E402
+from fraudwatch import prep, quality  # noqa: E402
 from fraudwatch.io_utils import sha256  # noqa: E402
 from fraudwatch.logs import get_logger  # noqa: E402
-from fraudwatch.paths import DOCS, RAW  # noqa: E402
+from fraudwatch.paths import RAW  # noqa: E402
 
-OUT = DOCS / "02_deliverables" / "quality"
-DOC = DOCS / "02_deliverables" / "03_quality_and_preparation.md"
+OUT = quality.QUALITY
 TX, CU, ME, CF = "transactions_raw.csv", "customers_raw.csv", "merchants_raw.csv", "fraud_confirmations.csv"
-AFTER = f"CAST(ts AS DATE) > DATE '{prep.EXTRACTION_DATE}'"
+AFTER = quality.AFTER_EXTRACTION
 BAD_BIRTH = (f"(try_cast(birth_date AS DATE) IS NULL OR birth_date < '{prep.MIN_BIRTH_DATE}' "
              f"OR try_cast(birth_date AS DATE) > DATE '{prep.EXTRACTION_DATE}' - INTERVAL {prep.ADULT_AGE} YEAR)")
 
@@ -90,31 +88,6 @@ def measure_defects(con) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["file", "family", "defect", "rows", "rows_in_file", "pct", "amount_involved_eur", "decision"])
 
 
-def measure_indicators(con) -> pd.DataFrame:
-    """Quality indicators of the transactions. Step 09 recomputes the same list after cleaning."""
-    validity_date = f"ts_fmt = 'iso_local' AND ts IS NOT NULL AND NOT {AFTER}"
-    validity_amount = f"amt_fmt = 'plain' AND abs(amt) <= {prep.MAX_AMOUNT_EUR} AND NOT (tx_type = 'purchase' AND amt < 0)"
-    consistent_ch, consistent_co = "channel = channel_clean", "country = country_clean"
-    spec = [
-        ("Completeness", "merchant_id filled", "merchant_id IS NOT NULL"),
-        ("Completeness", "country filled", "country IS NOT NULL"),
-        ("Completeness", "amount filled", "amount IS NOT NULL"),
-        ("Uniqueness", "rows with a first-seen transaction_id", "copy_no = 1"),
-        ("Validity", "date readable, real and inside the period", validity_date),
-        ("Validity", "amount readable, plausible, right sign", validity_amount),
-        ("Consistency", "channel in the reference list", consistent_ch),
-        ("Consistency", "country in the reference list (filled rows)", consistent_co),
-        ("Overall", "rows without any defect", f"copy_no = 1 AND merchant_id IS NOT NULL AND {validity_date} "
-                                               f"AND {validity_amount} AND {consistent_ch} AND {consistent_co}"),
-    ]
-    rows = []
-    for ind, label, cond in spec:
-        base = "country IS NOT NULL" if "filled rows" in label else "true"
-        good, total = con.execute(f"SELECT count(*) FILTER (WHERE coalesce({cond}, false)), count(*) FROM t WHERE {base}").fetchone()
-        rows.append((ind, label, good, total, 100 * good / total))
-    return pd.DataFrame(rows, columns=["indicator", "measure", "rows_ok", "rows_total", "before_pct"])
-
-
 def profile_columns(con) -> pd.DataFrame:
     """Every column of the six files: missing values, distinct values, smallest and largest text."""
     frames = []
@@ -172,22 +145,15 @@ def write_document(defects: pd.DataFrame, indicators: pd.DataFrame) -> None:
         amount = eur(r.amount_involved_eur) if r.file == TX else "–"
         lines.append(f"| {r.file.split('.')[0]} | {r.family} | {r.defect} | {r.rows:,} | {r.pct:.3f} | {amount} | {r.decision} |")
     table_ind = ["| Indicator | Measure | Before (%) | After (%) |", "|---|---|---|---|"]
-    table_ind += [f"| {r.indicator} | {r.measure} | {r.before_pct:.2f} | TODO (step 09) |" for r in indicators.itertuples()]
-    text = DOC.read_text(encoding="utf-8")
-    for tag, block in (("DEFECTS", lines), ("INDICATORS", table_ind)):
-        pattern = rf"<!-- {tag} -->.*?<!-- /{tag} -->"
-        if not re.search(pattern, text, flags=re.S):
-            raise RuntimeError(f"marker {tag} not found in {DOC.name}")
-        body = f"<!-- {tag} -->\n" + "\n".join(block) + f"\n<!-- /{tag} -->"
-        text = re.sub(pattern, lambda _: body, text, flags=re.S)
-    DOC.write_text(text, encoding="utf-8", newline="\n")
+    table_ind += [f"| {r.indicator} | {r.measure} | {r.before_pct:.2f} | written by step 05 |" for r in indicators.itertuples()]
+    quality.update_document({"DEFECTS": lines, "INDICATORS": table_ind})
 
 
 def main() -> int:
     log = get_logger("02_profile_raw")
     con = prep.connect()
     prepare(con)
-    defects, indicators = measure_defects(con), measure_indicators(con)
+    defects, indicators = measure_defects(con), quality.measure_indicators(con).rename(columns={"pct": "before_pct"})
     OUT.mkdir(parents=True, exist_ok=True)
     for name, df in (("defects", defects), ("indicators", indicators), ("columns", profile_columns(con))):
         df.to_csv(OUT / f"{name}_before.csv", index=False, encoding="utf-8", float_format="%.4f", lineterminator="\n")
@@ -196,7 +162,7 @@ def main() -> int:
     for r in indicators.itertuples():
         log.info("%-12s | %-48s | %6.2f %%", r.indicator, r.measure, r.before_pct)
     ok = run_checks(con, defects, log)
-    if ok and DOC.exists():          # document 03 is kept outside the repository
+    if ok:
         write_document(defects, indicators)
     log.info("result: %s", "OK" if ok else "FAIL")
     return 0 if ok else 1
