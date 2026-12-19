@@ -16,8 +16,13 @@ powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 & "$env:USERPROFILE\.venvs\fraudwatch\Scripts\python.exe" -W ignore run_pipeline.py
 ```
 
-If you received the raw files, put them in `data/raw/` and add `--from 2` to the last command: it takes about one minute and builds everything, up to the file for Tableau (`data/delivery/fact_delivery.csv`).
-To start without waiting, use the sample in `data/sample/`.
+## Get the data without generating it
+
+Download from the [Releases page](https://github.com/khadija-benhamida/BI-Project/releases):
+- **`FraudWatch_clean_data.zip`**: the clean data, ready for the model. Unzip it in `data/clean/`. The columns are explained in its `README.md`.
+- `FraudWatch_raw_data.zip`: the six raw files, only to replay the cleaning. Unzip it in `data/raw/`, then run `run_pipeline.py --from 2` (about 30 seconds).
+
+A small sample for the dashboard is in `data/sample/`.
 
 ## Folders
 | Folder | Content |
@@ -26,7 +31,7 @@ To start without waiting, use the sample in `data/sample/`.
 | `config/` | mapping tables and delivery file contract |
 | `data/` | reference data and sample (the raw data is generated, not stored here) |
 | `sql/`, `notebooks/`, `dashboard/` | SQL analysis, exploration, Tableau (to build) |
-| `docs/02_deliverables/quality/` | defects, quality before and after cleaning, reconciliation, control totals for the dashboard |
+| `docs/02_deliverables/quality/` | defects, quality before and after cleaning, reconciliation |
 | `tests/` | automatic tests |
 
 ## Raw data

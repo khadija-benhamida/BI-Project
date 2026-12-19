@@ -19,9 +19,7 @@ STEPS = [
     (4, "src/04_conform.py", "one spelling per channel and country, repair the missing countries"),
     (5, "src/05_quarantine.py", "take out the unusable rows with a reason, reconcile rows and euros"),
     (6, "src/06_join_labels.py", "link the frauds and the alerts, replace customers and cards by codes"),
-    (7, "src/07_build_star.py", "star schema in DuckDB: one fact table, nine dimensions"),
-    (8, "src/08_delivery_file.py", "delivery file for Tableau, sample, control totals"),
-    # TODO: 09_reconcile.py (final reconciliation document)
+    # TODO: 07_build_star.py (DuckDB), 08_delivery_file.py, 09_reconcile.py
 ]
 
 

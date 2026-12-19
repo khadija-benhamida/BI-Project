@@ -54,7 +54,7 @@ def test_pipeline_never_reads_the_answer_key():
 def test_sample_respects_the_contract_and_errors_are_detected(con):
     sample = ROOT / "data/sample/sample_fact_delivery.csv"
     if not sample.exists():
-        pytest.skip("run src/08_delivery_file.py first")
+        pytest.skip("no sample file")
     columns = ", ".join(f"'{r.name}': '{contract.SQL_TYPES[r.type]}'" for r in contract.load().itertuples(index=False))
     con.execute(f"CREATE TABLE s AS SELECT * FROM read_csv('{sample.as_posix()}', header=true, columns={{{columns}}})")
     assert [label for label, ok in contract.validate(con, "s") if not ok] == []

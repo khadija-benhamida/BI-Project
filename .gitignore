@@ -1,6 +1,7 @@
 # ---- generated data: regenerable from the seed, too big for Git, and the answer key must stay private
 data/raw/
 data/staging/
+data/clean/
 data/rejects/
 data/quarantine/
 data/delivery/
