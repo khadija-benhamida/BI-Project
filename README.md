@@ -44,7 +44,3 @@ Reference run: generator v1.0.0, seed 20261210, 6 000 customers, 2024-01-01 → 
 Fraud: 449 cases, 1 084 fraudulent transactions, 59,702 EUR approved fraud. Calibration: FAIL 5, INFO 1, OK 51, WARN 22.
 <!-- /CONTROL -->
 
-## Team rules
-1. Never modify `data/raw/`, and never use `data/_generator/` (the answer key) in the pipeline.
-2. No password, key or real personal data in any file.
-3. Write every modelling choice in [the decision log](docs/02_deliverables/07_decision_log.md).
