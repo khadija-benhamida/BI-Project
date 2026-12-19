@@ -1,0 +1,49 @@
+name,role,type,measure_class,nullable,allowed,unit,definition,source,rule,sensitivity,used_for
+transaction_id,identifier,text,-,no,regex:TX\d{9},-,Authorisation attempt. Key of the grain: one row = one transaction_id,transactions_raw.transaction_id,"first copy kept, other copies rejected",non-personal (synthetic technical id),5.2 grain proof
+merchant_id,identifier,text,-,no,regex:(M\d{5}|ATM\d{4}|UNKNOWN),-,"Shop, website or cash machine",transactions_raw.merchant_id,empty becomes UNKNOWN,non-personal,drill-down
+fraud_case_id,identifier,text,-,yes,regex:DP\d{5},-,Fraud case: all fraudulent transactions of one stolen card. Empty when the transaction is not a known fraud,fraud_confirmations.dispute_id,"joined on transaction_id, double entries removed",restricted (fraud),5-case rule (count distinct)
+tx_datetime,dimension,datetime,-,no,-,Paris time,Date and time of the attempt,transactions_raw.timestamp,"prep.parse_ts (4 formats, UTC converted to Paris)",non-personal,details
+tx_date,dimension,date,-,no,range:2024-01-01..2025-12-31,-,Calendar day of the attempt,tx_datetime,date part; joins dim_date,non-personal,all time charts
+tx_week_start,dimension,date,-,no,-,-,Monday of the week,tx_date,date_trunc week (Monday),non-personal,weekly line
+tx_year,dimension,int,-,no,"list:2024,2025",-,"Year. A number, but never summed",tx_date,year(tx_date),non-personal,filter
+tx_month,dimension,int,-,no,range:1..12,-,"Month number. A number, but never summed",tx_date,month(tx_date),non-personal,filter
+tx_weekday,dimension,int,-,no,range:1..7,-,"Day of the week, 1 = Monday. Never summed",tx_date,isodow(tx_date),non-personal,profile chart
+tx_hour,dimension,int,-,no,range:0..23,-,Hour of the attempt. Never summed,tx_datetime,hour(tx_datetime),non-personal,profile chart
+is_holiday,dimension,flag,-,no,"list:0,1",-,1 if French public holiday,reference/holidays_fr_metro.csv,join on tx_date,non-personal,filter
+tx_type,dimension,text,-,no,"list:purchase,withdrawal,refund",-,Kind of operation,transactions_raw.tx_type,copied,non-personal,filter
+channel,dimension,text,-,no,"list:proximity_chip,contactless,mobile,internet,moto,atm",-,Payment channel (moto = order by mail or phone),transactions_raw.channel,config/map_channel.csv,non-personal,filter
+channel_group,dimension,text,-,no,"list:proximity,internet,moto,atm",-,Channel used for the segments,channel,"chip, contactless and mobile become proximity",non-personal,segments
+auth_mode,dimension,text,-,no,"list:pin,none,cdcvm,sca_3ds,3ds_exempt,non_3ds",-,How the customer was authenticated,transactions_raw.auth_mode,copied,non-personal,anomaly
+response,dimension,text,-,no,"list:approved,declined",-,Answer of the bank,transactions_raw.response,copied,non-personal,filter
+decline_reason,dimension,text,-,no,"list:fraud_rule,technical,card_opposed,NOT_APPLICABLE",-,Why the payment was declined,transactions_raw.decline_reason,empty becomes NOT_APPLICABLE,non-personal,K5
+merchant_name,dimension,text,-,no,-,-,"Trading name, one spelling per merchant",merchants_raw.merchant_name,"prep.clean_name, then capital letters unified; UNKNOWN if no merchant",non-personal (fictional),drill-down
+merchant_category,dimension,text,-,no,"list:grocery,fuel,restaurant,bakery,misc_retail,parking_transport,fast_food,bar_cafe,clothing,pharmacy,tobacco_press,department_store,home_diy,beauty_salon,electronics,health_practitioner,hotel,sports,books,online,atm,UNKNOWN",-,Kind of shop,merchants_raw.category,UNKNOWN if no merchant,non-personal,filter
+online_sector,dimension,text,-,no,"list:general_retail,services,travel_transport,topup_p2p,telephony,home_equipment,miscellaneous,tech_cultural,online_gaming,health_beauty,insurance,food,UNKNOWN,NOT_APPLICABLE",-,Banque de France sector of the online merchant,merchants_raw.osmp_sector,UNKNOWN if a remote payment has no merchant; NOT_APPLICABLE for shops and cash machines,non-personal,segments
+country_code,dimension,text,-,no,ref:ref_country,-,"Country of the merchant, ISO 2 letters",transactions_raw.country,"config/map_country.csv; empty is repaired with the merchant country, else UNKNOWN",non-personal,details
+zone,dimension,text,-,no,"list:domestic,eea,international,UNKNOWN",-,"France, rest of the EEA, rest of the world",country_code,config/ref_country.csv,non-personal,segments
+age_band,dimension,text,-,no,"list:18-24,25-34,35-44,45-54,55-64,65-74,75+,UNKNOWN",-,"Age of the customer on the day of the attempt, in bands",customers_raw.birth_date,band of the age; impossible birth date becomes UNKNOWN,"personal, aggregated",fairness check
+customer_region,dimension,text,-,no,-,-,Home region of the customer,customers_raw.region_name,through cards_raw.customer_id; town and postcode are not delivered,"personal, aggregated",fairness check
+card_type,dimension,text,-,no,"list:debit,deferred_debit,credit",-,Type of card,cards_raw.card_type,through card_id,non-personal,filter
+alert_action,dimension,text,-,no,"list:real_time_block,review,NONE",-,What the rule engine did,alerts_raw.action,NONE when there is no alert,restricted (fraud),5.4 condition field
+analyst_decision,dimension,text,-,no,"list:confirmed_fraud,false_positive,pending,NOT_APPLICABLE",-,Conclusion of the analyst,alerts_raw.analysis.decision,NOT_APPLICABLE when there is no alert,restricted (fraud),details
+fraud_type,dimension,text,-,no,"list:number_misappropriation,lost_stolen,not_received,counterfeit,NOT_APPLICABLE",-,"Type of fraud, Banque de France typology",fraud_confirmations.fraud_type,NOT_APPLICABLE when not a known fraud,restricted (fraud),details
+fraud_report_date,dimension,date,-,yes,-,-,Day the fraud became known. Empty when not a known fraud,fraud_confirmations.report_date,a review on day D uses only report dates before D,restricted (fraud),13-week rule
+is_country_repaired,dimension,flag,-,no,"list:0,1",-,1 if the empty country was repaired with the merchant,transactions_raw.country,quality flag,non-personal,control
+is_sign_corrected,dimension,flag,-,no,"list:0,1",-,1 if a negative purchase was made positive,transactions_raw.amount,quality flag,non-personal,control
+amount_eur,measure,decimal,additive,no,max_abs:50000,EUR,Amount of the attempt. Negative for refunds only,transactions_raw.amount,"prep.parse_amount, sign corrected on purchases",non-personal,control total
+paid_amount_eur,measure,decimal,additive,no,min:0,EUR,Amount really paid,amount_eur,"amount_eur if approved and not a refund, else 0",non-personal,K1
+fraud_attempt_eur,measure,decimal,additive,no,min:0,EUR,"Amount of known fraud, approved or declined","amount_eur, is_fraud","amount_eur if is_fraud = 1, else 0",restricted (fraud),"K2, K4 tree"
+fraud_loss_eur,measure,decimal,additive,no,min:0,EUR,Known fraud that was approved: the net loss,"amount_eur, is_fraud, response","amount_eur if is_fraud = 1 and approved, else 0",restricted (fraud),"K1, K4"
+fraud_declined_eur,measure,decimal,additive,no,min:0,EUR,Known fraud that was declined: the loss avoided,"amount_eur, is_fraud, response",fraud_attempt_eur - fraud_loss_eur,restricted (fraud),K4 tree
+fraud_alerted_eur,measure,decimal,additive,no,min:0,EUR,Known fraud on which the rule engine raised an alert,"amount_eur, is_fraud, is_alert","amount_eur if is_fraud = 1 and is_alert = 1, else 0",restricted (fraud),K2
+is_fraud,measure,flag,additive,no,"list:0,1",count,1 if known fraud. The sum is a number of transactions,fraud_confirmations,transaction_id found in the disputes,restricted (fraud),counts
+is_alert,measure,flag,additive,no,"list:0,1",count,1 if the rule engine raised an alert,alerts_raw,transaction_id found in the alerts,restricted (fraud),K3
+is_alert_legit,measure,flag,additive,no,"list:0,1",count,1 if alerted and not a known fraud,"is_alert, is_fraud",is_alert = 1 and is_fraud = 0,restricted (fraud),K3
+is_legit,measure,flag,additive,no,"list:0,1",count,1 if not a known fraud,is_fraud,1 - is_fraud,non-personal,K5
+is_legit_blocked,measure,flag,additive,no,"list:0,1",count,1 if a legitimate payment was declined by a fraud rule,"is_fraud, decline_reason",is_fraud = 0 and decline_reason = fraud_rule,non-personal,K5
+balance_before_eur,measure,decimal,semi-additive,no,-,EUR,Account balance just before the attempt. Never sum it over time: use the last value or the average,transactions_raw.balance_before,copied,"personal, not identifying here",5.2 trap
+rule_score,measure,decimal4,non-additive,yes,range:0.5..1,0 to 1,Score of the rule engine. Exists for alerts only: empty does not mean 0,alerts_raw.score,joined on transaction_id,restricted (fraud),expert page
+model_score,measure,decimal4,non-additive,yes,range:0..1,0 to 1,Score of the model of task D4. Empty until the model is delivered,task D4,"reserved column, so that the file layout never changes",restricted (fraud),bonus
+amount_ratio_usual,measure,decimal,non-additive,yes,min:0,ratio,Amount divided by the customer's usual amount: the average of the approved purchases among the previous 50 operations. Empty if fewer than 5 of them and for withdrawals and refunds,"amount_eur, card holder","past rows only, so no look into the future","personal, not identifying here","6.4 projection, anomaly"
+tx_count_prev_24h,measure,int,non-additive,no,min:0,count,Attempts of the same customer in the previous 24 hours. Windows overlap: do not sum,"tx_datetime, card holder",past rows only,"personal, not identifying here","6.4 projection, anomaly"
+is_new_merchant,measure,flag,additive,no,"list:0,1",count,1 if the customer uses this merchant for the first time in the data. Always 0 if the merchant is unknown,"merchant_id, card holder",past rows only,"personal, not identifying here","6.4 projection, anomaly"
