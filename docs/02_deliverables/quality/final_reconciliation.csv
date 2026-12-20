@@ -1,0 +1,15 @@
+stage,rows,amount_eur,issues
+raw,2470823,253392111.16,0
+sign_correction,0,149214.94,0
+rejected: duplicate,-19609,-2323775.06,0
+quarantine: amount missing,-2451,0.00,0
+quarantine: amount not plausible,-980,-145977060.00,0
+quarantine: date after extraction,-977,-40762.63,0
+quarantine: date does not exist,-980,-39552.09,0
+expected,2445826,105160176.32,0
+clean,2445826,105160176.32,0
+enriched,2445826,105160176.32,0
+fact_transaction,2445826,105160176.32,0
+projected,2445826,105160176.32,0
+delivered,2445826,105160176.32,0
+gap,0,0.00,0

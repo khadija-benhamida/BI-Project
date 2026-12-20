@@ -2,6 +2,8 @@
 
 M2 CSDS final project, Business Intelligence + Visual Analytics.
 
+[Plan détaillé en français, exemples SQL et résultats des contrôles](README_PLAN.md)
+
 **Decision question:** each week, which channel × online sector × zone segments should go under reinforced authentication, to reduce net fraud loss without refusing more legitimate payments?
 
 The bank and its data are **synthetic**: our own generator, calibrated on published statistics. No real person, card or company data is used.

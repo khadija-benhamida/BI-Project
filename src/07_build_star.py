@@ -1,58 +1,86 @@
-"""Step 07 - Build the star schema in DuckDB (brief 5.2).
+"""Step 07 - Build and validate the star schema in DuckDB.
 
-Reads   data/clean/*.parquet, config/ref_country.csv, data/reference/holidays_fr_metro.csv
-Writes  data/delivery/fraudwatch.duckdb
-
-    python -W ignore src/07_build_star.py
+Run after step 06 with python src/07_build_star.py.
 """
-import os
-from pathlib import Path
+
 
 import duckdb
 
-os.chdir(Path(__file__).resolve().parents[1])          # always work from the project folder
-os.makedirs("data/delivery", exist_ok=True)
-con = duckdb.connect("data/delivery/fraudwatch.duckdb")
+from fraudwatch.paths import DELIVERY, REFERENCE, ROOT, STAGING
 
-# ---------------------------------------------------------------- dimensions: one key per row
-con.execute("""
--- one row per customer
-CREATE OR REPLACE TABLE dim_customer AS
-SELECT row_number() OVER (ORDER BY customer_pseudo_id) AS customer_key, * FROM 'data/clean/customers.parquet';
+SQL = ROOT / "sql" / "01_create_dimensions.sql"
+SOURCES = {
+    "customers": "06_customers.parquet",
+    "cards": "06_cards.parquet",
+    "merchants": "05_merchants.parquet",
+    "transactions": "06_transactions.parquet",
+}
+# One lookup per dimension. PRIMARY KEY and UNIQUE prevent multiple matches.
+LOOKUPS = {
+    "customer": "t.customer_pseudo_id = d.customer_pseudo_id",
+    "card": "t.card_pseudo_id = d.card_pseudo_id",
+    "merchant": "t.merchant_id = d.merchant_id",
+    "country": "t.country_code = d.country_code",
+    "date": "t.tx_datetime::DATE = d.full_date",
+    "channel": "t.channel = d.channel AND t.auth_mode = d.auth_mode",
+}
 
--- one row per card
-CREATE OR REPLACE TABLE dim_card AS
-SELECT row_number() OVER (ORDER BY card_pseudo_id) AS card_key, * FROM 'data/clean/cards.parquet';
 
--- one row per shop or cash machine, plus the visible member UNKNOWN (key -1)
-CREATE OR REPLACE TABLE dim_merchant AS
-SELECT row_number() OVER (ORDER BY merchant_id) AS merchant_key, merchant_id, merchant_name, category,
-       coalesce(osmp_sector, 'NOT_APPLICABLE') AS online_sector
-FROM 'data/clean/merchants.parquet'
-UNION ALL SELECT -1, 'UNKNOWN', 'UNKNOWN', 'UNKNOWN', 'UNKNOWN';
+def source_paths(staging):
+    paths = {name: staging / filename for name, filename in SOURCES.items()}
+    missing = [str(path) for path in paths.values() if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Run steps 01-06 first. Missing files:\n" + "\n".join(missing))
 
--- one row per country, with its zone (the file already has a row UNKNOWN)
-CREATE OR REPLACE TABLE dim_country AS
-SELECT row_number() OVER (ORDER BY country_code) AS country_key, * FROM read_csv('config/ref_country.csv', header = true);
+    return paths
 
--- complete calendar: one row per day, even without any payment
-CREATE OR REPLACE TABLE dim_date AS
-SELECT CAST(strftime(d, '%Y%m%d') AS INTEGER) AS date_key, CAST(d AS DATE) AS full_date, year(d) AS year, month(d) AS month,
-       CAST(date_trunc('week', d) AS DATE) AS week_start, isodow(d) AS weekday,
-       CAST(d AS DATE) IN (SELECT CAST(date AS DATE) FROM read_csv('data/reference/holidays_fr_metro.csv', header = true)) AS is_holiday
-FROM generate_series(TIMESTAMP '2024-01-01', TIMESTAMP '2025-12-31', INTERVAL 1 DAY) t(d);
 
--- one row per combination of payment channel and authentication mode
-CREATE OR REPLACE TABLE dim_channel AS
-SELECT row_number() OVER (ORDER BY channel, auth_mode) AS channel_key, *
-FROM (SELECT DISTINCT channel, auth_mode FROM 'data/clean/transactions.parquet');
-""")
+def build_star(con, staging=STAGING):
+    paths = source_paths(staging)
+    # Temporary views let SQL read the files without copying the source tables.
+    for name, path in paths.items():
+        con.read_parquet(str(path)).create_view("src_" + name, replace=True)
+    con.read_csv(str(ROOT / "config/ref_country.csv"), header=True).create_view("src_countries", replace=True)
+    con.read_csv(str(REFERENCE / "holidays_fr_metro.csv"), header=True).create_view("src_holidays", replace=True)
 
-for name, key in (("dim_customer", "customer_key"), ("dim_card", "card_key"), ("dim_merchant", "merchant_key"),
-                  ("dim_country", "country_key"), ("dim_date", "date_key"), ("dim_channel", "channel_key")):
-    rows, keys = con.execute(f"SELECT count(*), count(DISTINCT {key}) FROM {name}").fetchone()
-    print(f"{name:<14} {rows:>7,} rows   unique key: {'OK' if rows == keys else 'FAIL'}")
+    # Rebuild all dimensions together. Never renumber keys under existing facts.
+    con.execute("BEGIN")
+    try:
+        con.execute("DROP TABLE IF EXISTS fact_transaction")
+        con.execute(SQL.read_text(encoding="utf-8"))
+        counts = {}
+        for name, condition in LOOKUPS.items():
+            counts[name] = con.execute(f"SELECT count(*) FROM dim_{name}").fetchall()[0][0]
+            unmatched = con.execute(f"""
+                SELECT count(*) FROM src_transactions t
+                ANTI JOIN dim_{name} d ON {condition}
+            """).fetchall()[0][0]
+            if unmatched:
+                raise ValueError(f"dim_{name}: {unmatched} unmatched transactions")
+        if counts["date"] != 731:
+            raise ValueError("Expected 731 days for 2024-2025")
+        if not con.execute("SELECT 1 FROM dim_country WHERE country_code='UNKNOWN'").fetchall():
+            raise ValueError("Missing UNKNOWN country")
+        con.execute((ROOT / "sql/02_create_fact.sql").read_text(encoding="utf-8"))
+        totals = con.execute((ROOT / "sql/03_check_star.sql").read_text(encoding="utf-8")).fetchall()
+        if len(set(totals)) != 1 or totals[0][0] != totals[0][1]:
+            raise ValueError(f"Grain or amount mismatch: {totals}")
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+    return counts, totals[0]
 
-# ---------------------------------------------------------------- TODO step 4: fact_transaction, then step 5: checks
 
-con.close()
+def main():
+    source_paths(STAGING)
+    DELIVERY.mkdir(parents=True, exist_ok=True)
+    with duckdb.connect(str(DELIVERY / "fraudwatch.duckdb")) as con:
+        counts, (n, ids, amount) = build_star(con)
+    print(f"fact_transaction: {n:,} rows, {ids:,} distinct IDs, {amount} EUR")
+    for name, rows in counts.items():
+        print(f"dim_{name:<10} {rows:>7,} rows | unmatched transactions: 0")
+
+
+if __name__ == "__main__":
+    main()

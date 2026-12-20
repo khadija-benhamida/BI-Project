@@ -3,7 +3,7 @@
     python -W ignore run_pipeline.py            # all steps
     python -W ignore run_pipeline.py --from 1   # skip the downloads (reference files already there)
 
-Each step is a separate script so it can also be run alone. Steps not written yet are listed as TODO.
+Each step is a separate script so it can also be run alone.
 """
 import argparse
 import subprocess
@@ -19,7 +19,9 @@ STEPS = [
     (4, "src/04_conform.py", "one spelling per channel and country, repair the missing countries"),
     (5, "src/05_quarantine.py", "take out the unusable rows with a reason, reconcile rows and euros"),
     (6, "src/06_join_labels.py", "link the frauds and the alerts, replace customers and cards by codes"),
-    # TODO: 07_build_star.py (DuckDB), 08_delivery_file.py, 09_reconcile.py
+    (7, "src/07_build_star.py", "build and validate the DuckDB star schema"),
+    (8, "src/08_delivery_file.py", "export and validate the Tableau CSV"),
+    (9, "src/09_reconcile.py", "reconcile raw rows, exclusions, facts and Tableau delivery"),
 ]
 
 
