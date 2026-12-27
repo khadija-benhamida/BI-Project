@@ -21,8 +21,13 @@ powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 ## Get the data without generating it
 
 Download from the [Releases page](https://github.com/khadija-benhamida/BI-Project/releases):
-- **`FraudWatch_clean_data.zip`**: the clean data, ready for the model. Unzip it in `data/clean/`. The columns are explained in its `README.md`.
-- `FraudWatch_raw_data.zip`: the six raw files, only to replay the cleaning. Unzip it in `data/raw/`, then run `run_pipeline.py --from 2` (about 30 seconds).
+- **`FraudWatch_clean_data.zip`**: the clean data, ready for the model. Unzip it in `data/clean/`. The columns are explained in its `README.md`. Then build the star schema and the Tableau file (about 2 minutes):
+  ```powershell
+  $py = "$env:USERPROFILE\.venvs\fraudwatch\Scripts\python.exe"
+  & $py -W ignore src/07_build_star.py      # data/delivery/fraudwatch.duckdb
+  & $py -W ignore src/08_delivery_file.py   # data/delivery/fact_delivery.csv, for Tableau (about 780 MB)
+  ```
+- `FraudWatch_raw_data.zip`: the six raw files, to replay everything from the cleaning to the final reconciliation (step 09). Unzip it in `data/raw/`, then run `run_pipeline.py --from 2` (2 to 3 minutes).
 
 A small sample for the dashboard is in `data/sample/`.
 
@@ -32,7 +37,8 @@ A small sample for the dashboard is in `data/sample/`.
 | `src/` | numbered pipeline steps and the `fraudwatch` package |
 | `config/` | mapping tables and delivery file contract |
 | `data/` | reference data and sample (the raw data is generated, not stored here) |
-| `sql/`, `notebooks/`, `dashboard/` | SQL analysis, exploration, Tableau (to build) |
+| `sql/` | star schema, its checks and the Tableau query |
+| `notebooks/`, `dashboard/` | exploration, Tableau (to build) |
 | `docs/02_deliverables/quality/` | defects, quality before and after cleaning, reconciliation |
 | `tests/` | automatic tests |
 

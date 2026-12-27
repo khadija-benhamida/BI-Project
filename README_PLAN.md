@@ -35,7 +35,7 @@ SELECT country_code, zone FROM dim_country ORDER BY country_code;
 | `fraud_confirmations.csv` | Une confirmation ou sa copie | `transaction_id` |
 | `alerts_raw.json` | Une alerte | `transaction_id` |
 
-**Limite de la simulation.** Le [rapport local de calibration](data/_generator/calibration_report.csv) indique 51 contrôles OK, 22 avertissements, 5 écarts hors tolérance et 1 information. Les écarts touchent les commandes à distance, l’authentification 3DS et certains secteurs. Ne pas généraliser ces taux au marché réel. Les données de correction de `data/_generator/` ne servent jamais d’entrée au nettoyage.
+**Limite de la simulation.** Le rapport local de calibration (`data/_generator/calibration_report.csv`, créé par l’étape 01) indique 51 contrôles OK, 22 avertissements, 5 écarts hors tolérance et 1 information. Les écarts touchent les commandes à distance, l’authentification 3DS et certains secteurs. Ne pas généraliser ces taux au marché réel. Les données de correction de `data/_generator/` ne servent jamais d’entrée au nettoyage.
 
 ## 02 — Mesurer avant de corriger
 
@@ -95,7 +95,7 @@ On calcule aussi la tranche d’âge à la date de l’opération, l’activité
 
 ## 07 — Construire le modèle dimensionnel
 
-[07_build_star.py](src/07_build_star.py) charge directement les Parquet du staging. Ouvrir le [schéma en étoile](docs/02_deliverables/schema_etoile.svg) et la [base locale](data/delivery/fraudwatch.duckdb).
+[07_build_star.py](src/07_build_star.py) charge les Parquet de `data/staging/`. Si les étapes 01 à 06 n’ont pas été lancées, il lit les données propres téléchargées dans `data/clean/`. Ouvrir le [schéma en étoile](docs/02_deliverables/schema_etoile.svg). La base est créée localement dans `data/delivery/fraudwatch.duckdb`.
 
 ### 7.1 — Dimensions et clés
 
@@ -166,7 +166,7 @@ Le [validateur](src/fraudwatch/contract.py) contrôle la structure, les valeurs 
 | Somme de fraud_loss_eur | 59 530,42 € |
 | Comparaison ponctuelle avec les 49 980 lignes de l’échantillon, sur les 48 champs par transaction_id | 0 différence |
 
-**Dans Tableau**, ouvrir [fact_delivery.csv](data/delivery/fact_delivery.csv) comme fichier texte UTF-8 séparé par des virgules. Choisir la région anglais (États-Unis) pour le point décimal. Vérifier les dates et utiliser un extrait. Les indicateurs et les composantes de calendrier servant de filtres sont des dimensions. Le [fichier échantillon](data/sample/README.md) surreprésente les fraudes, donc calculer les taux sur le fichier complet.
+**Dans Tableau**, ouvrir `data/delivery/fact_delivery.csv` (créé localement par l’étape 08) comme fichier texte UTF-8 séparé par des virgules. Choisir la région anglais (États-Unis) pour le point décimal. Vérifier les dates et utiliser un extrait. Les indicateurs et les composantes de calendrier servant de filtres sont des dimensions. Le [fichier échantillon](data/sample/README.md) surreprésente les fraudes, donc calculer les taux sur le fichier complet.
 
 ## 09 — Réconciliation finale
 
@@ -218,10 +218,10 @@ powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 & "$HOME\.venvs\fraudwatch\Scripts\Activate.ps1"
 # Repartir des référentiels existants et poursuivre jusqu’à la dernière étape intégrée
 python run_pipeline.py --from 1
-# Reconstruire uniquement l’étoile si les Parquet existent
+# Reconstruire uniquement l’étoile, depuis data/staging/ ou data/clean/
 python src/07_build_star.py
 # Régénérer le fichier Tableau à partir de la base existante
 python src/08_delivery_file.py
-# Contrôler les sorties existantes sans régénérer les données
+# Contrôler les sorties existantes sans régénérer les données (demande les fichiers bruts et les étapes 02 à 06)
 python run_pipeline.py --from 9
 ```

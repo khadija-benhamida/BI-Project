@@ -1,12 +1,13 @@
 """Step 07 - Build and validate the star schema in DuckDB.
 
-Run after step 06 with python src/07_build_star.py.
+Run after step 06 with python src/07_build_star.py, or after unzipping
+FraudWatch_clean_data.zip in data/clean/.
 """
 
 
 import duckdb
 
-from fraudwatch.paths import DELIVERY, REFERENCE, ROOT, STAGING
+from fraudwatch.paths import CLEAN, DELIVERY, REFERENCE, ROOT, STAGING
 
 SQL = ROOT / "sql" / "01_create_dimensions.sql"
 SOURCES = {
@@ -26,13 +27,18 @@ LOOKUPS = {
 }
 
 
-def source_paths(staging):
-    paths = {name: staging / filename for name, filename in SOURCES.items()}
-    missing = [str(path) for path in paths.values() if not path.is_file()]
-    if missing:
-        raise FileNotFoundError("Run steps 01-06 first. Missing files:\n" + "\n".join(missing))
+def source_paths(staging, clean=CLEAN):
+    """Use the output of steps 01-06, or else the downloaded clean data.
 
-    return paths
+    The four files always come from the same folder: the customer and card
+    codes of two different runs do not match.
+    """
+    for folder, names in ((staging, SOURCES), (clean, {name: name + ".parquet" for name in SOURCES})):
+        paths = {name: folder / filename for name, filename in names.items()}
+        if all(path.is_file() for path in paths.values()):
+            return paths
+    raise FileNotFoundError(f"No complete input data. Unzip FraudWatch_clean_data.zip in {clean}, "
+                            f"or run steps 01-06 to fill {staging}")
 
 
 def build_star(con, staging=STAGING):
@@ -73,7 +79,7 @@ def build_star(con, staging=STAGING):
 
 
 def main():
-    source_paths(STAGING)
+    print("Input folder:", source_paths(STAGING)["transactions"].parent)
     DELIVERY.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(DELIVERY / "fraudwatch.duckdb")) as con:
         counts, (n, ids, amount) = build_star(con)

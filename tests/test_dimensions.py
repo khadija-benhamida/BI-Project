@@ -68,3 +68,19 @@ def test_dimensions(tmp_path):
         save("transactions", refund + " WHERE auth_mode='pin'")
         star.build_star(con, tmp_path)
         assert con.execute("SELECT amount_eur, paid_amount_eur FROM fact_transaction").fetchall() == [(-25, 0)]
+
+
+def test_source_folder(tmp_path):
+    staging, clean = tmp_path / "staging", tmp_path / "clean"
+    staging.mkdir()
+    clean.mkdir()
+    with pytest.raises(FileNotFoundError, match="FraudWatch_clean_data.zip"):
+        star.source_paths(staging, clean)
+    for name in star.SOURCES:
+        (clean / f"{name}.parquet").touch()
+    # An incomplete staging folder is never mixed with the downloaded files.
+    (staging / star.SOURCES["merchants"]).touch()
+    assert {p.parent for p in star.source_paths(staging, clean).values()} == {clean}
+    for filename in star.SOURCES.values():
+        (staging / filename).touch()
+    assert {p.parent for p in star.source_paths(staging, clean).values()} == {staging}

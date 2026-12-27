@@ -7,6 +7,7 @@ REFERENCE = DATA / "reference"
 REFERENCE_DOWNLOADS = REFERENCE / "downloads"
 RAW = DATA / "raw"
 STAGING = DATA / "staging"
+CLEAN = DATA / "clean"             # clean data downloaded from the Releases page
 REJECTS = DATA / "rejects"
 QUARANTINE = DATA / "quarantine"
 DELIVERY = DATA / "delivery"
